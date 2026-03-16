@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/borrowings">📦 Borrow</a>
+        <a href="/requests">🔍 Requests</a>
+        <a href="/add-item" class="btn-primary">➕ Add Item</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<div class="page-hero">
+    <h1>Campus Marketplace 🎓</h1>
+    <p>Buy and sell items within your campus community</p>
+    <div style="margin-top:1.5rem; max-width:480px; margin-left:auto; margin-right:auto; position:relative;">
+        <input
+            type="text"
+            id="search-input"
+            placeholder="🔎  Search items, sellers, condition..."
+            oninput="filterItems()"
+            style="width:100%; padding:0.8rem 1.25rem; border-radius:50px; border:none; font-size:0.95rem; font-family:inherit; box-shadow:0 4px 20px rgba(0,0,0,0.15); outline:none;"
+        >
+    </div>
+</div>
+
+<div class="container">
+    <div class="section-header">
+        <h2 id="item-count-label">All Items</h2>
+    </div>
+    <div id="items-grid" class="items-grid">
+        <div class="empty-state">
+            <p>Loading items...</p>
+        </div>
+    </div>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    let allItems = [];
+    let currentUserId = null;
+
+    async function fetchCurrentUser() {
+        try {
+            const res = await fetch('/api/currentUser');
+            if (res.ok) {
+                const data = await res.json();
+                currentUserId = data.user.id;
+            }
+        } catch (e) {
+            console.error('Failed to fetch current user', e);
+        }
+    }
+
+    function escapeHtml(unsafe) {
+        return (unsafe || "").toString()
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function getConditionBadge(condition) {
+        if (!condition) return '';
+        if (condition.toLowerCase().includes('new')) return `<span class="item-badge badge-new">${escapeHtml(condition)}</span>`;
+        if (condition.toLowerCase().includes('good')) return `<span class="item-badge badge-good">${escapeHtml(condition)}</span>`;
+        return `<span class="item-badge badge-fair">${escapeHtml(condition)}</span>`;
+    }
+
+    async function markAsSold(itemId) {
+        if (!confirm('Are you sure you want to mark this item as sold? It will be removed from the dashboard.')) return;
+        
+        try {
+            const res = await fetch(`/api/items/${itemId}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'sold' })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Reload items
+                await loadItems();
+            } else {
+                alert(data.error || 'Failed to update status');
+            }
+        } catch (e) {
+            alert('Error updating status');
+            console.error(e);
+        }
+    }
+
+    function renderItems(items) {
+        const grid = document.getElementById('items-grid');
+        const label = document.getElementById('item-count-label');
+        grid.innerHTML = '';
+
+        if (items.length === 0) {
+            grid.innerHTML = `<div class="empty-state"><div style="font-size:3rem">🔍</div><p>No items match your search.</p></div>`;
+            label.textContent = 'No Items Found';
+            return;
+        }
+
+        label.textContent = `${items.length} Item${items.length !== 1 ? 's' : ''} Found`;
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            const initials = (item.sellerName || 'U').split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+            const isOwner = currentUserId === item.sellerId;
+            card.innerHTML = `
+                <img src="${item.image}" alt="${escapeHtml(item.name)}" class="item-image" onerror="this.src='/images/no-image.png'">
+                <div class="item-body">
+                    ${getConditionBadge(item.condition)}
+                    ${isOwner ? `<button onclick="markAsSold('${item.id}')" style="background:var(--success);color:white;border:none;border-radius:20px;padding:0.2rem 0.6rem;font-size:0.7rem;font-weight:700;cursor:pointer;margin-left:5px;vertical-align:top;float:right;">✅ Mark as Sold</button>` : ''}
+                    <div class="item-price">₹${item.price.toLocaleString('en-IN')}</div>
+                    <h3 class="item-title">${escapeHtml(item.name)}</h3>
+                    <div class="item-footer">
+                        <div class="seller-avatar">${initials}</div>
+                        <span class="seller-text">${escapeHtml(item.sellerName)}</span>
+                        <a href="/item?id=${item.id}" class="item-view-btn">View →</a>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function filterItems() {
+        const query = document.getElementById('search-input').value.toLowerCase().trim();
+        if (!query) {
+            renderItems(allItems);
+            return;
+        }
+        const filtered = allItems.filter(item =>
+            (item.name || '').toLowerCase().includes(query) ||
+            (item.sellerName || '').toLowerCase().includes(query) ||
+            (item.condition || '').toLowerCase().includes(query) ||
+            (item.description || '').toLowerCase().includes(query) ||
+            (item.department || '').toLowerCase().includes(query)
+        );
+        renderItems(filtered);
+    }
+
+    async function loadItems() {
+        try {
+            const res = await fetch('/api/items');
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const data = await res.json();
+
+            if (data.items.length === 0) {
+                document.getElementById('items-grid').innerHTML = `<div class="empty-state"><div style="font-size:3rem">🛍️</div><p>No items yet. Be the first to list something!</p><br><a href="/add-item" class="btn-primary">➕ Add First Item</a></div>`;
+                document.getElementById('item-count-label').textContent = 'All Items';
+                return;
+            }
+
+            allItems = data.items;
+            renderItems(allItems);
+        } catch (e) {
+            document.getElementById('items-grid').innerHTML = `<div class="empty-state"><p style="color:red">Failed to load items.</p></div>`;
+        }
+    }
+
+    async function init() {
+        await fetchCurrentUser();
+        await loadItems();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

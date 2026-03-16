@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Item – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/dashboard">Marketplace</a>
+        <a href="/requests">🔍 Requests</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<div class="form-container">
+    <h2>🔍 Request an Item</h2>
+    <p class="subtitle">Looking for something? Post a request and let sellers find you!</p>
+
+    <form id="requestForm">
+        <div class="form-group">
+            <label for="item-name">Item Name</label>
+            <input type="text" id="item-name" placeholder="e.g. Engineering Drawing Kit" required>
+        </div>
+        <div class="form-group">
+            <label for="max-budget">Maximum Budget (₹ INR)</label>
+            <input type="number" id="max-budget" placeholder="e.g. 300" min="0" required>
+        </div>
+        <div class="form-group">
+            <label for="condition-pref">Condition Preference</label>
+            <select id="condition-pref">
+                <option value="Any">Any Condition</option>
+                <option value="Like New">Like New</option>
+                <option value="Used - Good">Used – Good</option>
+                <option value="Used - Fair">Used – Fair</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="description">Additional Details (optional)</label>
+            <textarea id="description" rows="3" placeholder="Any specific requirements? e.g. specific edition, color, brand..."></textarea>
+        </div>
+        <div id="error-message" class="error-msg"></div>
+        <div id="success-message" class="success-msg"></div>
+        <button type="submit" class="btn-primary">📢 Post Request</button>
+    </form>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    document.getElementById('requestForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const itemName = document.getElementById('item-name').value;
+        const maxBudget = document.getElementById('max-budget').value;
+        const conditionPref = document.getElementById('condition-pref').value;
+        const description = document.getElementById('description').value;
+
+        const errorDiv = document.getElementById('error-message');
+        const successDiv = document.getElementById('success-message');
+        errorDiv.style.display = 'none';
+        successDiv.style.display = 'none';
+
+        try {
+            const res = await fetch('/api/add-request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ itemName, maxBudget, conditionPref, description })
+            });
+            const data = await res.json();
+            if (data.success) {
+                successDiv.textContent = '✅ Request posted! Other students will be able to see it.';
+                successDiv.style.display = 'block';
+                setTimeout(() => window.location.href = '/requests', 2000);
+            } else {
+                errorDiv.textContent = data.error || 'Failed to post request';
+                errorDiv.style.display = 'block';
+            }
+        } catch (err) {
+            errorDiv.textContent = 'Network error occurred';
+            errorDiv.style.display = 'block';
+        }
+    });
+</script>
+</body>
+</html>

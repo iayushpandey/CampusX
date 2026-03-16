@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Requests – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/dashboard">Marketplace</a>
+        <a href="/borrowings">📦 Borrow</a>
+        <a href="/requests" style="color:var(--primary);font-weight:700;">🔍 Requests</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<div class="page-hero">
+    <h1>🔍 Item Requests</h1>
+    <p>Students looking to buy — reach out if you have what they need!</p>
+</div>
+
+<div class="container">
+    <div class="page-header">
+        <h2 id="req-count-label">All Requests</h2>
+        <a href="/request-item" class="btn-primary">📢 Post a Request</a>
+    </div>
+
+    <div id="requests-grid" class="request-grid">
+        <p style="color:#94a3b8">Loading requests...</p>
+    </div>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    function escapeHtml(unsafe) {
+        return (unsafe || "").toString()
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    async function loadRequests() {
+        try {
+            const res = await fetch('/api/requests');
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const data = await res.json();
+            const grid = document.getElementById('requests-grid');
+            const label = document.getElementById('req-count-label');
+            grid.innerHTML = '';
+
+            if (!data.requests || data.requests.length === 0) {
+                grid.innerHTML = `<div class="empty-state"><div style="font-size:3rem">🔍</div><p>No requests yet. Post one and let sellers find you!</p><br><a href="/request-item" class="btn-primary">📢 Post a Request</a></div>`;
+                return;
+            }
+
+            label.textContent = `All Requests (${data.requests.length})`;
+
+            data.requests.forEach(req => {
+                const card = document.createElement('div');
+                card.className = 'request-card';
+                card.innerHTML = `
+                    <span class="request-tag">🛒 Wanted</span>
+                    <div class="request-title">${escapeHtml(req.itemName)}</div>
+                    <div class="request-budget">Budget: ₹${parseFloat(req.maxBudget).toLocaleString('en-IN')}</div>
+                    <div class="request-meta">
+                        <strong>Condition:</strong> ${escapeHtml(req.conditionPref)} &nbsp;·&nbsp;
+                        <strong>By:</strong> ${escapeHtml(req.requesterName)} · ${escapeHtml(req.department || '')}
+                    </div>
+                    ${req.description ? `<div class="request-desc">${escapeHtml(req.description)}</div>` : ''}
+                    ${req.requesterMobile ? `
+                    <div class="request-actions">
+                        <a href="tel:+91${req.requesterMobile}" class="btn-call">📞 Call</a>
+                        <a href="https://wa.me/91${req.requesterMobile}" target="_blank" class="btn-whatsapp">💬 WhatsApp</a>
+                    </div>` : ''}
+                `;
+                grid.appendChild(card);
+            });
+        } catch (e) {
+            document.getElementById('requests-grid').innerHTML = '<p style="color:red">Failed to load requests.</p>';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadRequests);
+</script>
+</body>
+</html>

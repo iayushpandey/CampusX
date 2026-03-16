@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        #hostel-fields { display: none; }
+        #wing-field { display: none; }
+    </style>
+</head>
+<body>
+<div class="auth-wrapper">
+    <div class="auth-container" style="max-width:480px;">
+        <div class="auth-logo">CampusX</div>
+        <h2>Create your account 🎓</h2>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" placeholder="Your full name" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="department">Department</label>
+                <input type="text" id="department" placeholder="e.g. Computer Science" required>
+            </div>
+            <div class="form-group">
+                <label for="mobile">Mobile Number</label>
+                <input type="tel" id="mobile" placeholder="10-digit number" maxlength="10" pattern="[0-9]{10}" title="Enter a valid 10-digit mobile number" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Create a password" required>
+            </div>
+
+            <!-- Hostel Toggle -->
+            <div class="hostel-toggle">
+                <input type="checkbox" id="lives-in-hostel" onchange="toggleHostelFields()">
+                <label for="lives-in-hostel">🏠 I live in a hostel</label>
+            </div>
+
+            <div id="hostel-fields">
+                <div class="form-group">
+                    <label for="room-no">Room Number</label>
+                    <input type="text" id="room-no" placeholder="e.g. 204">
+                </div>
+                <div class="form-group">
+                    <label for="hostel-type">Hostel Type</label>
+                    <select id="hostel-type" onchange="toggleWingField()">
+                        <option value="">-- Select --</option>
+                        <option value="Boys Hostel">Boys Hostel</option>
+                        <option value="Girls Hostel">Girls Hostel</option>
+                    </select>
+                </div>
+                <div class="form-group" id="wing-field">
+                    <label for="hostel-wing">Wing</label>
+                    <select id="hostel-wing">
+                        <option value="">-- Select Wing --</option>
+                        <option value="Wing 1">Wing 1</option>
+                        <option value="Wing 3">Wing 3</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="error-message" class="error-msg"></div>
+            <div id="success-message" class="success-msg"></div>
+            <button type="submit" class="btn-primary">Create Account →</button>
+        </form>
+
+        <div class="auth-links">
+            Already have an account? <a href="/login">Sign in</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleHostelFields() {
+        const checkbox = document.getElementById('lives-in-hostel');
+        const hostelFields = document.getElementById('hostel-fields');
+        hostelFields.style.display = checkbox.checked ? 'block' : 'none';
+        if (!checkbox.checked) {
+            document.getElementById('hostel-type').value = '';
+            document.getElementById('wing-field').style.display = 'none';
+            document.getElementById('hostel-wing').value = '';
+        }
+    }
+
+    function toggleWingField() {
+        const hostelType = document.getElementById('hostel-type').value;
+        document.getElementById('wing-field').style.display = hostelType === 'Boys Hostel' ? 'block' : 'none';
+        if (hostelType !== 'Boys Hostel') document.getElementById('hostel-wing').value = '';
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const department = document.getElementById('department').value;
+        const mobile = document.getElementById('mobile').value;
+        const password = document.getElementById('password').value;
+        const livesInHostel = document.getElementById('lives-in-hostel').checked;
+        const roomNo = livesInHostel ? document.getElementById('room-no').value : '';
+        const hostelType = livesInHostel ? document.getElementById('hostel-type').value : '';
+        const hostelWing = livesInHostel && hostelType === 'Boys Hostel' ? document.getElementById('hostel-wing').value : '';
+
+        const errorDiv = document.getElementById('error-message');
+        const successDiv = document.getElementById('success-message');
+        errorDiv.style.display = 'none';
+        successDiv.style.display = 'none';
+
+        try {
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, department, mobile, password, livesInHostel, roomNo, hostelType, hostelWing })
+            });
+            const data = await res.json();
+            if (data.success) {
+                successDiv.textContent = '✅ ' + data.message;
+                successDiv.style.display = 'block';
+                setTimeout(() => window.location.href = '/login', 2000);
+            } else {
+                errorDiv.textContent = data.error || 'Registration failed';
+                errorDiv.style.display = 'block';
+            }
+        } catch (err) {
+            errorDiv.textContent = 'Network error occurred';
+            errorDiv.style.display = 'block';
+        }
+    });
+</script>
+</body>
+</html>

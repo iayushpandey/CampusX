@@ -1,0 +1,187 @@
+{
+  "users": [
+    {
+      "id": "1773645340324",
+      "name": "Ayush Pandey",
+      "email": "ayushpersonal.in@gmail.com",
+      "password": "asdfghjkl;'",
+      "department": "Btech-CSe",
+      "mobile": "9415441762",
+      "hostel": null
+    },
+    {
+      "id": "1773645683623",
+      "name": "Aadya Gupta",
+      "email": "aadyagupta1408@gmail.com",
+      "password": "asdfghjkl;'",
+      "department": "Btech-CSe",
+      "mobile": "9140473790",
+      "hostel": {
+        "roomNo": "702",
+        "hostelType": "Girls Hostel",
+        "hostelWing": ""
+      }
+    },
+    {
+      "id": "1773646361480",
+      "name": "Jayant Singh",
+      "email": "singh11jayant16@gmail.com",
+      "password": "asdfghjkl;'",
+      "department": "Btech-CSe",
+      "mobile": "8707336168",
+      "hostel": {
+        "roomNo": "204",
+        "hostelType": "Boys Hostel",
+        "hostelWing": "Wing 1"
+      }
+    },
+    {
+      "id": "1773652967768",
+      "name": "Test User",
+      "email": "test@test.com",
+      "password": "password",
+      "department": "CS",
+      "mobile": "1234567890",
+      "hostel": null
+    }
+  ],
+  "items": [
+    {
+      "id": "1773645408665",
+      "name": "32 GB pendrive",
+      "price": 120,
+      "condition": "Like New",
+      "description": "32GB Pendrive - Like New!** Your academic lifeline for engineering projects. Store code, designs, and notes with confidence. Don't miss out!",
+      "image": "/images/1773645408660-download.jpg",
+      "sellerId": "1773645340324",
+      "sellerName": "Ayush Pandey",
+      "sellerEmail": "ayushpersonal.in@gmail.com",
+      "sellerMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T07:16:48.665Z"
+    },
+    {
+      "id": "1773645463789",
+      "name": "Let us C book",
+      "price": 300,
+      "condition": "Like New",
+      "description": "'Let Us C'** - Your essential C programming guide! Pristine condition for engineering students. Learn without breaking the bank!\"",
+      "image": "/images/1773645463788-download (1).jpg",
+      "sellerId": "1773645340324",
+      "sellerName": "Ayush Pandey",
+      "sellerEmail": "ayushpersonal.in@gmail.com",
+      "sellerMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T07:17:43.789Z",
+      "status": "sold"
+    },
+    {
+      "id": "1773646570199",
+      "name": "C to C type cable",
+      "price": 200,
+      "condition": "Like New",
+      "description": "C-to-C cable. Your essential engineering student link for fast charging and data. Grab this deal!",
+      "image": "/images/1773646570193-download (2).jpg",
+      "sellerId": "1773646361480",
+      "sellerName": "Jayant Singh",
+      "sellerEmail": "singh11jayant16@gmail.com",
+      "sellerMobile": "8707336168",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T07:36:10.199Z"
+    },
+    {
+      "id": "1773648943539",
+      "name": "45 w charger ",
+      "price": 500,
+      "condition": "Used - Fair",
+      "description": " Fair condition, but a dependable engineering student item. Handles tasks, saves cash. Comes with 45w charger.\"",
+      "image": "/images/1773648943485-download (2).jpg",
+      "sellerId": "1773645340324",
+      "sellerName": "Ayush Pandey",
+      "sellerEmail": "ayushpersonal.in@gmail.com",
+      "sellerMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T08:15:43.539Z"
+    },
+    {
+      "id": "1773653057570",
+      "name": "Test Item",
+      "price": 100,
+      "condition": "Like New",
+      "description": "Test Description",
+      "image": "/images/placeholder.png",
+      "sellerId": "1773652967768",
+      "sellerName": "Test User",
+      "sellerEmail": "test@test.com",
+      "sellerMobile": "1234567890",
+      "department": "CS",
+      "createdAt": "2026-03-16T09:24:17.578Z",
+      "status": "sold"
+    }
+  ],
+  "requests": [
+    {
+      "id": "1773645645405",
+      "itemName": "Lays",
+      "maxBudget": 50,
+      "conditionPref": "Like New",
+      "description": "lays Chips",
+      "requesterId": "1773645340324",
+      "requesterName": "Ayush Pandey",
+      "requesterMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T07:20:45.405Z"
+    },
+    {
+      "id": "1773651356256",
+      "itemName": "apple",
+      "maxBudget": 10,
+      "conditionPref": "Like New",
+      "description": "fresh apple",
+      "requesterId": "1773645340324",
+      "requesterName": "Ayush Pandey",
+      "requesterMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T08:55:56.257Z"
+    }
+  ],
+  "borrowings": [
+    {
+      "id": "1773648092367",
+      "itemName": "Scientific Calculator",
+      "maxDuration": "1 day",
+      "deposit": 50,
+      "description": "should not be damaged",
+      "ownerId": "1773645340324",
+      "ownerName": "Ayush Pandey",
+      "ownerMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T08:01:32.368Z"
+    },
+    {
+      "id": "1773652746609",
+      "itemName": "hard disk",
+      "maxDuration": "2-3 days",
+      "deposit": 5000,
+      "description": "should not be damaged",
+      "ownerId": "1773645340324",
+      "ownerName": "Ayush Pandey",
+      "ownerMobile": "9415441762",
+      "department": "Btech-CSe",
+      "createdAt": "2026-03-16T09:19:06.619Z"
+    },
+    {
+      "id": "1773653177836",
+      "itemName": "Lend Item",
+      "maxDuration": "1 week",
+      "deposit": 50,
+      "description": "Lend Description",
+      "ownerId": "1773652967768",
+      "ownerName": "Test User",
+      "ownerMobile": "1234567890",
+      "department": "CS",
+      "createdAt": "2026-03-16T09:26:17.837Z",
+      "status": "borrowed"
+    }
+  ]
+}

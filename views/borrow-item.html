@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lend an Item – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/dashboard">Marketplace</a>
+        <a href="/borrowings">📦 Borrow</a>
+        <a href="/requests">🔍 Requests</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<div class="form-container">
+    <h2>🤝 Lend an Item</h2>
+    <p class="subtitle">Share your item with fellow students — help the campus community!</p>
+
+    <form id="borrowForm">
+        <div class="form-group">
+            <label for="item-name">Item Name</label>
+            <input type="text" id="item-name" placeholder="e.g. Scientific Calculator, Bicycle, Lab Coat" required>
+        </div>
+        <div class="form-group">
+            <label for="max-duration">Maximum Lending Duration</label>
+            <select id="max-duration" required>
+                <option value="1 day">1 Day</option>
+                <option value="2-3 days">2–3 Days</option>
+                <option value="1 week" selected>1 Week</option>
+                <option value="2 weeks">2 Weeks</option>
+                <option value="1 month">1 Month</option>
+                <option value="Flexible">Flexible (Discuss)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="deposit">Security Deposit (₹ INR) — 0 if none</label>
+            <input type="number" id="deposit" placeholder="e.g. 100" min="0" value="0">
+        </div>
+        <div class="form-group">
+            <label for="description">Condition & Notes</label>
+            <textarea id="description" rows="3" placeholder="Describe the item condition and any usage instructions..."></textarea>
+        </div>
+        <div id="error-message" class="error-msg"></div>
+        <div id="success-message" class="success-msg"></div>
+        <button type="submit" class="btn-primary">🤝 List for Borrowing</button>
+    </form>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    document.getElementById('borrowForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const itemName = document.getElementById('item-name').value;
+        const maxDuration = document.getElementById('max-duration').value;
+        const deposit = document.getElementById('deposit').value;
+        const description = document.getElementById('description').value;
+
+        const errorDiv = document.getElementById('error-message');
+        const successDiv = document.getElementById('success-message');
+        errorDiv.style.display = 'none';
+        successDiv.style.display = 'none';
+
+        try {
+            const res = await fetch('/api/add-borrow', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ itemName, maxDuration, deposit, description })
+            });
+            const data = await res.json();
+            if (data.success) {
+                successDiv.textContent = '✅ Item listed for borrowing successfully!';
+                successDiv.style.display = 'block';
+                setTimeout(() => window.location.href = '/borrowings', 2000);
+            } else {
+                errorDiv.textContent = data.error || 'Failed to list item';
+                errorDiv.style.display = 'block';
+            }
+        } catch (err) {
+            errorDiv.textContent = 'Network error occurred';
+            errorDiv.style.display = 'block';
+        }
+    });
+</script>
+</body>
+</html>

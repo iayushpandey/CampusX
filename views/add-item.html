@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Item – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/dashboard">Marketplace</a>
+        <a href="/borrowings">📦 Borrow</a>
+        <a href="/requests">🔍 Requests</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<div class="form-container">
+    <h2>🏷️ Sell an Item</h2>
+    <p class="subtitle">List your item and reach thousands of campus buyers</p>
+
+    <form id="addItemForm" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="name">Item Name</label>
+            <input type="text" id="name" name="name" placeholder="e.g. Casio FX-991ES Calculator" required>
+        </div>
+
+        <div class="form-group">
+            <label for="condition">Condition</label>
+            <select id="condition" name="condition" required>
+                <option value="Like New">Like New</option>
+                <option value="Used - Good">Used – Good</option>
+                <option value="Used - Fair">Used – Fair</option>
+            </select>
+        </div>
+
+        <div class="ai-actions">
+            <button type="button" id="btn-sugg-price" class="ai-btn" onclick="suggestPrice()">
+                💡 AI Price Suggestion
+            </button>
+            <div id="ai-price-suggestion"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="price">Price (₹ INR)</label>
+            <input type="number" id="price" name="price" placeholder="e.g. 500" required min="0">
+        </div>
+
+        <div class="ai-actions">
+            <button type="button" id="btn-gen-desc" class="ai-btn" onclick="generateDescription()">
+                ✨ Generate Description with AI
+            </button>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="5" placeholder="Describe the item — condition, brand, usage..." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="image">Upload Image</label>
+            <input type="file" id="image" name="image" accept="image/*" required>
+        </div>
+
+        <div id="error-message" class="error-msg"></div>
+        <button type="submit" class="btn-primary" id="submit-btn">🚀 List Item</button>
+    </form>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = document.getElementById('addItemForm');
+        const formData = new FormData(form);
+        const btn = document.getElementById('submit-btn');
+        const errorDiv = document.getElementById('error-message');
+        btn.disabled = true;
+        btn.textContent = "Uploading...";
+        errorDiv.style.display = 'none';
+
+        try {
+            const res = await fetch('/api/add-item', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                window.location.href = '/dashboard';
+            } else {
+                errorDiv.textContent = data.error || 'Failed to list item';
+                errorDiv.style.display = 'block';
+            }
+        } catch (err) {
+            errorDiv.textContent = 'Network error occurred';
+            errorDiv.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "🚀 List Item";
+        }
+    });
+</script>
+</body>
+</html>

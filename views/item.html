@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Details – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,23,42,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #fff;
+            border-radius: 16px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+            animation: modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+            position: relative;
+        }
+        @keyframes modalIn {
+            from { transform: scale(0.85) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            background: #f1f5f9;
+            border: none;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s;
+        }
+        .modal-close:hover { background: #e2e8f0; }
+        .modal-box h3 { font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; color: #1e293b; }
+        .contact-phone-box {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem;
+            font-size: 1.3rem;
+            font-weight: 800;
+            text-align: center;
+            letter-spacing: 0.1em;
+            margin-bottom: 1.25rem;
+            color: #1e293b;
+        }
+        .contact-actions { display: flex; gap: 0.75rem; }
+        .no-phone-msg { color: #ef4444; text-align: center; font-size: 0.88rem; margin-top: 0.5rem; }
+        .condition-chip {
+            display: inline-block;
+            padding: 0.3rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .chip-new { background: #d1fae5; color: #065f46; }
+        .chip-good { background: #dbeafe; color: #1e40af; }
+        .chip-fair { background: #fef3c7; color: #92400e; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/dashboard">← Marketplace</a>
+        <a href="/borrowings">📦 Borrow</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<!-- Contact Modal -->
+<div class="modal-overlay" id="contact-modal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeContactModal()">✕</button>
+        <h3>📞 Contact Seller</h3>
+        <p style="font-size:0.88rem;color:#64748b;margin-bottom:0.75rem;">Get in touch directly with the seller</p>
+        <div class="contact-phone-box" id="modal-seller-phone"></div>
+        <div class="contact-actions" id="modal-contact-buttons">
+            <a id="modal-call-link" href="#" class="btn-call">📞 Call</a>
+            <a id="modal-whatsapp-link" href="#" target="_blank" class="btn-whatsapp">💬 WhatsApp</a>
+        </div>
+        <p class="no-phone-msg" id="no-phone-msg" style="display:none;">This seller has not provided a phone number.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div id="item-content" style="display: none;">
+        <div class="item-detail-container">
+            <div class="item-detail-image">
+                <img id="item-image" src="" alt="Item Image">
+            </div>
+            <div class="item-detail-info">
+                <div id="item-condition-chip"></div>
+                <h1 id="item-title"></h1>
+                <div class="item-detail-price" id="item-price"></div>
+                <h3 style="margin-bottom:0.5rem;font-size:0.95rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Description</h3>
+                <div class="item-detail-desc" id="item-desc"></div>
+                <div class="seller-info">
+                    <h3>👤 Seller Details</h3>
+                    <div class="seller-details"><strong>Name:</strong> <span id="seller-name"></span></div>
+                    <div class="seller-details"><strong>Department:</strong> <span id="seller-dept"></span></div>
+                    <button class="btn-primary" onclick="openContactModal()">📞 Contact Seller</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="loading" style="text-align:center;padding:4rem;color:#64748b;">Loading item...</div>
+    <div id="error-message" style="text-align:center;padding:4rem;color:#ef4444;display:none;"></div>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    let sellerMobile = '';
+
+    async function loadItem() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const id = urlParams.get('id');
+        const errorDiv = document.getElementById('error-message');
+        const loadingDiv = document.getElementById('loading');
+        const contentDiv = document.getElementById('item-content');
+
+        if (!id) {
+            loadingDiv.style.display = 'none';
+            errorDiv.textContent = 'Invalid item ID';
+            errorDiv.style.display = 'block';
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/items/${id}`);
+            const data = await res.json();
+            loadingDiv.style.display = 'none';
+
+            if (data.item) {
+                contentDiv.style.display = 'block';
+                document.getElementById('item-image').src = data.item.image;
+                document.getElementById('item-title').textContent = data.item.name;
+                document.getElementById('item-price').textContent = `₹${parseFloat(data.item.price).toLocaleString('en-IN')}`;
+                document.getElementById('item-desc').textContent = data.item.description || 'No description provided.';
+                document.getElementById('seller-name').textContent = data.item.sellerName;
+                document.getElementById('seller-dept').textContent = data.item.department || 'Not specified';
+
+                const c = (data.item.condition || '').toLowerCase();
+                const chip = document.getElementById('item-condition-chip');
+                chip.innerHTML = c.includes('new')
+                    ? `<span class="condition-chip chip-new">${data.item.condition}</span>`
+                    : c.includes('good')
+                    ? `<span class="condition-chip chip-good">${data.item.condition}</span>`
+                    : `<span class="condition-chip chip-fair">${data.item.condition}</span>`;
+
+                sellerMobile = data.item.sellerMobile || '';
+                document.title = `${data.item.name} – CampusX`;
+            } else {
+                errorDiv.textContent = data.error || 'Item not found';
+                errorDiv.style.display = 'block';
+            }
+        } catch (e) {
+            loadingDiv.style.display = 'none';
+            errorDiv.textContent = 'Failed to load item';
+            errorDiv.style.display = 'block';
+        }
+    }
+
+    function openContactModal() {
+        const modal = document.getElementById('contact-modal');
+        const phoneBox = document.getElementById('modal-seller-phone');
+        const noPhoneMsg = document.getElementById('no-phone-msg');
+        const contactButtons = document.getElementById('modal-contact-buttons');
+
+        if (sellerMobile) {
+            phoneBox.textContent = '+91 ' + sellerMobile;
+            document.getElementById('modal-call-link').href = `tel:+91${sellerMobile}`;
+            document.getElementById('modal-whatsapp-link').href = `https://wa.me/91${sellerMobile}`;
+            contactButtons.style.display = 'flex';
+            noPhoneMsg.style.display = 'none';
+        } else {
+            phoneBox.textContent = 'Not provided';
+            contactButtons.style.display = 'none';
+            noPhoneMsg.style.display = 'block';
+        }
+        modal.classList.add('active');
+    }
+
+    function closeContactModal() {
+        document.getElementById('contact-modal').classList.remove('active');
+    }
+
+    document.getElementById('contact-modal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('contact-modal')) closeContactModal();
+    });
+
+    document.addEventListener('DOMContentLoaded', loadItem);
+</script>
+</body>
+</html>

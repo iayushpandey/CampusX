@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borrow Items – CampusX</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .borrow-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .borrow-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+            border-left: 4px solid #10b981;
+            transition: all var(--transition);
+        }
+        .borrow-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+            border-left-color: #059669;
+        }
+        .borrow-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: rgba(16,185,129,0.12);
+            color: #059669;
+            border-radius: 20px;
+            padding: 0.2rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .borrow-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .borrow-duration {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            padding: 0.3rem 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .borrow-deposit {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+        }
+        .borrow-deposit strong { color: var(--warning); }
+        .borrow-meta { font-size: 0.83rem; color: var(--text-muted); }
+        .borrow-desc {
+            font-size: 0.88rem;
+            color: #475569;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+            line-height: 1.6;
+        }
+        .borrow-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <a href="/dashboard" class="logo">CampusX</a>
+    <div class="nav-links">
+        <a href="/dashboard">Marketplace</a>
+        <a href="/borrowings" style="color:var(--primary);font-weight:700;">📦 Borrow</a>
+        <a href="/requests">🔍 Requests</a>
+        <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+    </div>
+</nav>
+
+<div class="page-hero">
+    <h1>📦 Borrow Items</h1>
+    <p>Borrow items from fellow students — no need to buy!</p>
+</div>
+
+<div class="container">
+    <div class="page-header">
+        <h2 id="borrow-count-label">All Listings</h2>
+        <a href="/borrow-item" class="btn-primary" style="background:linear-gradient(135deg,#10b981,#059669);">🤝 Lend an Item</a>
+    </div>
+
+    <div id="borrowings-grid" class="borrow-grid">
+        <p style="color:#94a3b8">Loading listings...</p>
+    </div>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+    let currentUserId = null;
+
+    async function fetchCurrentUser() {
+        try {
+            const res = await fetch('/api/currentUser');
+            if (res.ok) {
+                const data = await res.json();
+                currentUserId = data.user.id;
+            }
+        } catch (e) {
+            console.error('Failed to fetch current user', e);
+        }
+    }
+
+    async function markAsBorrowed(borrowId) {
+        if (!confirm('Are you sure you want to mark this item as borrowed? It will be removed from the listings.')) return;
+        
+        try {
+            const res = await fetch(`/api/borrowings/${borrowId}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'borrowed' })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Reload listings
+                await loadBorrowings();
+            } else {
+                alert(data.error || 'Failed to update status');
+            }
+        } catch (e) {
+            alert('Error updating status');
+            console.error(e);
+        }
+    }
+
+    function escapeHtml(unsafe) {
+        return (unsafe || "").toString()
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    async function loadBorrowings() {
+        try {
+            const res = await fetch('/api/borrowings');
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const data = await res.json();
+            const grid = document.getElementById('borrowings-grid');
+            const label = document.getElementById('borrow-count-label');
+            grid.innerHTML = '';
+
+            if (!data.borrowings || data.borrowings.length === 0) {
+                grid.innerHTML = `<div class="empty-state"><div style="font-size:3rem">📦</div><p>No borrow listings yet. Be the first to lend!</p><br><a href="/borrow-item" class="btn-primary" style="background:linear-gradient(135deg,#10b981,#059669);">🤝 Lend an Item</a></div>`;
+                return;
+            }
+
+            label.textContent = `All Listings (${data.borrowings.length})`;
+
+            data.borrowings.forEach(b => {
+                const card = document.createElement('div');
+                card.className = 'borrow-card';
+                const depositText = parseFloat(b.deposit) > 0
+                    ? `<strong>₹${parseFloat(b.deposit).toLocaleString('en-IN')}</strong> security deposit`
+                    : 'No deposit required';
+                const isOwner = currentUserId === b.ownerId;
+
+                card.innerHTML = `
+                    <span class="borrow-tag">🤝 Available to Borrow</span>
+                    ${isOwner ? `<button onclick="markAsBorrowed('${b.id}')" style="background:var(--success);color:white;border:none;border-radius:20px;padding:0.2rem 0.6rem;font-size:0.7rem;font-weight:700;cursor:pointer;margin-left:5px;vertical-align:top;float:right;">✅ Mark as Borrowed</button>` : ''}
+                    <div class="borrow-title">${escapeHtml(b.itemName)}</div>
+                    <div class="borrow-duration">⏱️ Up to ${escapeHtml(b.maxDuration)}</div>
+                    <div class="borrow-deposit">${depositText}</div>
+                    <div class="borrow-meta">
+                        <strong>Owner:</strong> ${escapeHtml(b.ownerName)} — ${escapeHtml(b.department || '')}
+                    </div>
+                    ${b.description ? `<div class="borrow-desc">${escapeHtml(b.description)}</div>` : ''}
+                    ${b.ownerMobile ? `
+                    <div class="borrow-actions">
+                        <a href="tel:+91${b.ownerMobile}" class="btn-call">📞 Call</a>
+                        <a href="https://wa.me/91${b.ownerMobile}" target="_blank" class="btn-whatsapp">💬 WhatsApp</a>
+                    </div>` : ''}
+                `;
+                grid.appendChild(card);
+            });
+        } catch (e) {
+            document.getElementById('borrowings-grid').innerHTML = '<p style="color:red">Failed to load listings.</p>';
+        }
+    }
+
+    async function init() {
+        await fetchCurrentUser();
+        await loadBorrowings();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
